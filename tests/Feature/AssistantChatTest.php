@@ -87,6 +87,42 @@ class AssistantChatTest extends TestCase
         $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'hi']]])->assertTooManyRequests();
     }
 
+    public function test_visitors_have_a_daily_limit_and_are_asked_to_sign_in(): void
+    {
+        config(['services.assistant.guest_daily_limit' => 3]);
+        $this->mock(DeepSeekService::class)->shouldReceive('assistantReply')->times(3)->andReturn(['success' => true, 'reply' => 'Hi!']);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'hi']]])->assertOk();
+        }
+        $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->assertTooManyRequests()
+            ->assertJsonPath('type', 'guest_limit');
+    }
+
+    public function test_signed_in_users_are_not_held_to_the_visitor_limit(): void
+    {
+        config(['services.assistant.guest_daily_limit' => 1]);
+        Sanctum::actingAs($this->makeUser('buyer'));
+        $this->mock(DeepSeekService::class)->shouldReceive('assistantReply')->andReturn(['success' => true, 'reply' => 'Hi!']);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'hi']]])->assertOk();
+        }
+    }
+
+    public function test_after_the_daily_ai_budget_charles_answers_from_written_help(): void
+    {
+        config(['services.assistant.daily_ai_answers' => 2]);
+        Sanctum::actingAs($this->makeUser('buyer'));
+        $this->mock(DeepSeekService::class)->shouldReceive('assistantReply')->twice()->andReturn(['success' => true, 'reply' => 'AI answer']);
+
+        $ask = fn () => $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'I forgot my password']]]);
+        $ask()->assertJsonPath('ai_written', true);
+        $ask()->assertJsonPath('ai_written', true);
+        $ask()->assertOk()->assertJsonPath('ai_written', false)->assertJsonPath('links.0.path', '/forgot-password');
+    }
+
     public function test_help_topics_match_english_and_local_words(): void
     {
         $this->assertSame('save', HelpTopics::match('paano i-save ang property?')[0]['id']);

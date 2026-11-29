@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($key);
         });
 
-        // The help robot is open to guests, so cap both bursts and long chats.
+        // Bursts are capped for everyone; visitors also have a daily allowance in the controller.
         RateLimiter::for('assistant', function (Request $request): array {
             $userId = $request->user('sanctum')?->getAuthIdentifier();
             $key = $userId !== null ? 'user:'.$userId : 'ip:'.$request->ip();
