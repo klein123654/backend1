@@ -46,6 +46,17 @@ class AssistantChatTest extends TestCase
             ->assertJsonPath('links.0.path', '/broker/listings');
     }
 
+    public function test_links_stay_inside_the_workspace_for_publishers(): void
+    {
+        Sanctum::actingAs($this->makeUser('owner'));
+        $this->mock(DeepSeekService::class)->shouldReceive('assistantReply')->andReturn(['success' => true, 'reply' => 'Tap the heart.']);
+
+        $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'How do I save a property?']], 'page' => '/owner/dashboard'])
+            ->assertJsonPath('links.0.path', '/owner/saved-properties');
+        $this->postJson('/api/assistant/chat', ['messages' => [['role' => 'user', 'content' => 'How do I save a property?']], 'page' => '/properties'])
+            ->assertJsonPath('links.0.path', '/buyer/saved-properties');
+    }
+
     public function test_falls_back_to_written_help_when_the_ai_is_unavailable(): void
     {
         $this->mock(DeepSeekService::class)->shouldReceive('assistantReply')->andReturn(['success' => false, 'message' => 'down']);

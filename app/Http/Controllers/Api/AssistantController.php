@@ -52,7 +52,7 @@ class AssistantController extends Controller
         $page = isset($data['page']) && str_starts_with($data['page'], '/') ? $data['page'] : null;
 
         $topics = HelpTopics::match($last['content']);
-        $links = $this->linksFor($topics, $role);
+        $links = $this->linksFor($topics, $role, $page);
 
         $result = $this->withinDailyAiBudget()
             ? $deepSeek->assistantReply($messages, ['role' => $role, 'page' => $page])
@@ -85,11 +85,21 @@ class AssistantController extends Controller
      * @param  list<array{id: string, links: list<array{label: string, path: string}>}>  $topics
      * @return list<array{label: string, path: string}>
      */
-    private function linksFor(array $topics, ?string $role): array
+    private function linksFor(array $topics, ?string $role, ?string $page): array
     {
+        // Inside an owner or broker workspace, links stay inside it.
+        $workspace = in_array($role, ['owner', 'broker'], true) && $page !== null && str_starts_with($page, "/{$role}/")
+            ? [
+                '/buyer/saved-properties' => "/{$role}/saved-properties",
+                '/buyer/inquiries' => "/{$role}/sent-inquiries",
+                '/report-issue' => "/{$role}/report-issue",
+            ]
+            : [];
+
         $links = [];
         foreach ($topics as $topic) {
             foreach ([...HelpTopics::workspaceLinks($topic['id'], $role), ...$topic['links']] as $link) {
+                $link['path'] = $workspace[$link['path']] ?? $link['path'];
                 $links[$link['path']] ??= $link;
             }
         }
