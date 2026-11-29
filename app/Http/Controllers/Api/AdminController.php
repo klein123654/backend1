@@ -300,12 +300,6 @@ class AdminController extends Controller
         ]);
     }
 
-    public function inquiries(Request $request): JsonResponse
-    {
-        return response()->json(['data' => Inquiry::with(['property:id,title', 'buyer:id,name,email'])
-            ->latest()->paginate(50)->items()]);
-    }
-
     public function reports(Request $request): JsonResponse
     {
         return response()->json(['data' => PropertyReport::with(['property:id,title', 'reporter:id,name,email'])

@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * "Buti", the help robot: answers questions about using ButuanSpaces.
+ * "Charles", the help robot: answers questions about using ButuanSpaces.
  * Works for guests and signed-in users; falls back to written help topics
  * when the AI is unavailable.
  */

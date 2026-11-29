@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Inquiry;
+use App\Models\Property;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\MakesListings;
+use Tests\TestCase;
+
+/** Administrators moderate listings and accounts but never read private conversations. */
+class InquiryPrivacyTest extends TestCase
+{
+    use MakesListings, RefreshDatabase;
+
+    private function inquiry(): Inquiry
+    {
+        $listing = $this->makeListing($this->makeUser('owner'));
+        $buyer = $this->makeUser('buyer');
+
+        $inquiry = Inquiry::create([
+            'property_id' => $listing->id, 'buyer_id' => $buyer->id, 'name' => $buyer->name,
+            'email' => $buyer->email, 'message' => 'Private question about the lease.', 'status' => 'new', 'ai_priority' => 'unscored',
+        ]);
+        $inquiry->messages()->create(['sender_id' => $buyer->id, 'body' => 'Private question about the lease.']);
+
+        return $inquiry;
+    }
+
+    public function test_admins_cannot_list_read_reply_to_or_change_inquiries(): void
+    {
+        $inquiry = $this->inquiry();
+        Sanctum::actingAs($this->makeUser('admin'));
+
+        $this->getJson('/api/admin/inquiries')->assertNotFound();
+        $this->getJson("/api/inquiries/{$inquiry->id}/messages")->assertForbidden();
+        $this->postJson("/api/inquiries/{$inquiry->id}/messages", ['body' => 'Hello from admin'])->assertForbidden();
+        $this->patchJson("/api/inquiries/{$inquiry->id}", ['status' => 'resolved'])->assertForbidden();
+        $this->assertSame(1, $inquiry->messages()->count());
+        $this->assertSame('new', $inquiry->fresh()->status);
+    }
+
+    public function test_the_admin_dashboard_only_counts_inquiries(): void
+    {
+        $this->inquiry();
+        Sanctum::actingAs($this->makeUser('admin'));
+
+        $response = $this->getJson('/api/admin/dashboard')->assertOk();
+        $this->assertStringNotContainsString('Private question', $response->getContent());
+    }
+
+    public function test_publishers_cannot_inquire_about_their_own_listing(): void
+    {
+        $owner = $this->makeUser('owner');
+        $listing = $this->makeListing($owner);
+        Sanctum::actingAs($owner);
+
+        $this->postJson("/api/properties/{$listing->id}/inquiries", [
+            'name' => $owner->name, 'email' => $owner->email, 'message' => 'Testing my own listing inquiry form.',
+        ])->assertStatus(409);
+        $this->assertSame(0, Inquiry::count());
+    }
+
+    public function test_reports_are_only_accepted_for_public_listings(): void
+    {
+        $draft = $this->makeListing($this->makeUser('owner'), ['status' => 'draft', 'published_at' => null]);
+        $this->assertInstanceOf(Property::class, $draft);
+
+        $this->postJson("/api/properties/{$draft->id}/reports", ['reason' => 'Already rented or sold'])->assertNotFound();
+    }
+}

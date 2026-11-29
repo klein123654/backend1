@@ -32,6 +32,11 @@ class InquiryController extends Controller
         );
         abort_unless($property->isPubliclyVisible(), 404);
         abort_unless($property->isOnMarket(), 409, 'This property is no longer available, so it cannot receive new inquiries.');
+        abort_if(
+            in_array((int) $request->user()->id, array_map('intval', array_filter([$property->owner_id, $property->broker_id])), true),
+            409,
+            'You cannot send an inquiry about your own listing.'
+        );
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
