@@ -48,14 +48,14 @@ class HelpTopics
             [
                 'id' => 'inquire',
                 'title' => 'Contacting a publisher',
-                'keywords' => ['contact', 'inquire', 'inquiry', 'message', 'ask', 'call', 'messenger', 'viber', 'email', 'reply', 'owner', 'broker', 'visit', 'viewing', 'tawag'],
+                'keywords' => ['contact', 'inquire', 'inquiry', 'message', 'call', 'messenger', 'viber', 'email', 'reply', 'visit', 'viewing', 'tawag'],
                 'answer' => 'Open the property and press Send an inquiry, then write your message. You need a free account so the conversation stays in My Inquiries, where you can read replies and keep messaging. Some publishers also show a phone number, Messenger, Viber or email on the Listed by card.',
                 'links' => [['label' => 'My inquiries', 'path' => '/buyer/inquiries']],
             ],
             [
                 'id' => 'verified',
                 'title' => 'Verified brokers and trust',
-                'keywords' => ['verified', 'legit', 'licensed', 'license', 'prc', 'dhsud', 'trust', 'real', 'fake', 'badge', 'credential'],
+                'keywords' => ['verified', 'legit', 'licensed', 'license', 'prc', 'dhsud', 'trust', 'real broker', 'fake', 'badge', 'credential', 'is this broker', 'is the broker'],
                 'answer' => 'A Verified broker badge means an administrator checked the broker\'s PRC license and DHSUD registration and both are still valid; the Listed by card shows the numbers, validity dates and firm. If a credential lapses, the badge changes to Registration being renewed. Owner listings say they were listed directly by the owner. Every listing is reviewed by an administrator before it is published.',
                 'links' => [['label' => 'Browse properties', 'path' => '/properties']],
             ],
@@ -104,7 +104,7 @@ class HelpTopics
             [
                 'id' => 'broker',
                 'title' => 'Becoming a verified broker',
-                'keywords' => ['broker', 'agent', 'prc', 'dhsud', 'firm', 'license', 'verification', 'renew', 'renewal'],
+                'keywords' => ['become a broker', 'as a broker', 'broker access', 'i am a broker', "i'm a broker", 'my license', 'my prc', 'my dhsud', 'renew', 'renewal', 'apply as broker'],
                 'answer' => 'Apply for broker access with your PRC license number, DHSUD registration number, their validity dates, your firm details and affiliations. An administrator verifies them before you can list. When a credential is about to expire, renew it from your Profile & Contact page so your badge stays verified.',
                 'links' => [['label' => 'Become a publisher', 'path' => '/publisher/apply']],
             ],
