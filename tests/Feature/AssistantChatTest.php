@@ -93,5 +93,7 @@ class AssistantChatTest extends TestCase
         $this->assertSame('safety', HelpTopics::match('They want a GCash deposit before viewing')[0]['id']);
         $this->assertSame('list', HelpTopics::match('I want to post my property for rent')[0]['id']);
         $this->assertSame([], HelpTopics::match('what is the weather'));
+        $this->assertSame('verified', HelpTopics::match('How do I know if a broker is legit?')[0]['id']);
+        $this->assertSame('broker', HelpTopics::match("I'm a broker, how do I renew my PRC?")[0]['id']);
     }
 }
