@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -30,24 +31,46 @@ class DeveloperRoleRemovalTest extends TestCase
     {
         Sanctum::actingAs($this->makeUser('buyer'));
 
-        $this->postJson('/api/my/publisher-application', ['requested_role' => 'developer', 'business_name' => 'Agusan Land'])
+        $this->postJson('/api/my/publisher-application', ['requested_role' => 'developer'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('requested_role');
     }
 
-    public function test_owners_may_give_a_registered_business_name(): void
+    public function test_company_or_developer_ownership_is_refused(): void
+    {
+        Sanctum::actingAs($this->makeUser('buyer'));
+
+        $this->postJson('/api/my/publisher-application', ['requested_role' => 'owner', 'ownership_type' => 'company'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('ownership_type');
+    }
+
+    public function test_owner_applications_keep_only_owner_details(): void
     {
         Sanctum::actingAs($this->makeUser('buyer'));
 
         $this->postJson('/api/my/publisher-application', [
             'requested_role' => 'owner',
-            'ownership_type' => 'company',
-            'business_name' => 'Agusan Land Development Corp.',
+            'ownership_type' => 'representative',
+            'business_name' => 'Ignored Corp.',
             'license_number' => 'ignored-for-owners',
         ])
             ->assertCreated()
-            ->assertJsonPath('data.business_name', 'Agusan Land Development Corp.')
+            ->assertJsonPath('data.ownership_type', 'representative')
+            ->assertJsonMissingPath('data.business_name')
             ->assertJsonPath('data.license_number', null);
+    }
+
+    public function test_migration_turns_company_applications_into_individual_owners(): void
+    {
+        $user = $this->makeUser('buyer');
+        $application = PublisherApplication::create(['user_id' => $user->id, 'requested_role' => 'owner', 'ownership_type' => 'company', 'status' => 'pending']);
+
+        $migration = require database_path('migrations/2026_11_29_120000_remove_company_ownership_and_business_name.php');
+        $migration->up();
+
+        $this->assertSame('individual', $application->fresh()->ownership_type);
+        $this->assertFalse(Schema::hasColumn('publisher_applications', 'business_name'));
     }
 
     public function test_a_leftover_developer_account_cannot_publish(): void
@@ -74,6 +97,6 @@ class DeveloperRoleRemovalTest extends TestCase
 
         $this->assertSame('owner', $user->fresh()->role);
         $this->assertSame('owner', $application->fresh()->requested_role);
-        $this->assertSame('company', $application->fresh()->ownership_type);
+        $this->assertSame('individual', $application->fresh()->ownership_type);
     }
 }

@@ -39,18 +39,18 @@ class PublisherApplicationController extends Controller
 
         $data = $request->validate([
             'requested_role' => ['required', 'in:owner,broker'],
-            'ownership_type' => ['required_if:requested_role,owner', 'nullable', 'in:individual,company,representative'],
-            'business_name' => ['nullable', 'string', 'max:255'],
+            'ownership_type' => ['required_if:requested_role,owner', 'nullable', 'in:individual,representative'],
             ...BrokerCredentials::rules('requested_role,broker'),
         ], [
             'requested_role.in' => 'Choose whether you are applying as a property owner or a licensed broker.',
+            'ownership_type.in' => 'Choose individual owner or authorized representative.',
             ...BrokerCredentials::messages(),
         ]);
 
         // Keep only the details that belong to the chosen role.
         $brokerFields = array_keys(array_diff_key(BrokerCredentials::rules(), ['affiliations.*' => true]));
         $data = $data['requested_role'] === 'broker'
-            ? BrokerCredentials::clean(array_diff_key($data, ['ownership_type' => true, 'business_name' => true]))
+            ? BrokerCredentials::clean(array_diff_key($data, ['ownership_type' => true]))
             : array_diff_key($data, array_flip($brokerFields));
 
         $application = PublisherApplication::create([

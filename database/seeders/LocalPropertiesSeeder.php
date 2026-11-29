@@ -318,13 +318,12 @@ class LocalPropertiesSeeder extends Seeder
             PublisherApplication::query()->updateOrCreate(
                 ['user_id' => $buyer->id, 'requested_role' => $application['requested_role'], 'status' => $application['status']],
                 [
-                    'ownership_type' => $isBroker ? null : 'company',
-                    'business_name' => $isBroker ? null : 'Agusan Development Group',
+                    'ownership_type' => $isBroker ? null : 'individual',
                     ...($isBroker ? $this->brokerCredentials(2) : []),
                     'reviewed_by' => $reviewed ? $admin->id : null,
                     'reviewed_at' => $reviewed ? now()->subDays(2) : null,
                     'review_notes' => $application['status'] === 'rejected'
-                        ? 'Please provide additional business documentation.'
+                        ? 'Please provide proof that you own the property.'
                         : null,
                 ],
             );
