@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AiDescriptionController;
 use App\Http\Controllers\Api\AiSearchController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GoogleAuthController;
@@ -63,6 +64,8 @@ Route::get('/barangays', [PropertyController::class, 'barangays']);
 Route::get('/publishers/{user}', [PublisherController::class, 'show']);
 Route::get('/properties', [PropertyController::class, 'index']);
 Route::get('/properties/{property}', [PropertyController::class, 'show']);
+Route::post('/assistant/chat', AssistantController::class)
+    ->middleware('throttle:assistant');
 Route::post('/ai/search', AiSearchController::class)
     ->middleware('throttle:ai-search');
 Route::post('/ai/describe', AiDescriptionController::class)
