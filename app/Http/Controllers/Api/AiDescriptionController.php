@@ -17,6 +17,7 @@ class AiDescriptionController extends Controller
      */
     public function __invoke(Request $request, DeepSeekService $deepSeek): JsonResponse
     {
+        $this->ensurePublisher($request);
         $data = $request->validate([
             ...$this->factRules(),
             'current_description' => ['sometimes', 'nullable', 'string', 'max:5000'],
@@ -46,6 +47,7 @@ class AiDescriptionController extends Controller
      */
     public function titles(Request $request, DeepSeekService $deepSeek): JsonResponse
     {
+        $this->ensurePublisher($request);
         $data = $request->validate($this->factRules());
 
         return response()->json($deepSeek->suggestTitles(ListingFacts::from($data)), 200);
@@ -54,6 +56,13 @@ class AiDescriptionController extends Controller
     /**
      * @return array<string, array<int, string>>
      */
+    /** The writing helpers spend AI credit, so only active owners and brokers may use them. */
+    private function ensurePublisher(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user && $user->account_status === 'active' && $user->isPublisher(), 403, 'Only property owners and brokers can use the listing writing helper.');
+    }
+
     private function factRules(): array
     {
         return [

@@ -678,7 +678,7 @@ class DeepSeekService
     }
 
     /**
-     * Reply as "Buti", the friendly ButuanSpaces help robot.
+     * Reply as "Charles", the friendly ButuanSpaces help robot.
      *
      * @param  list<array{role: string, content: string}>  $messages  The conversation so far, oldest first
      * @param  array{role: ?string, page: ?string}  $context
@@ -693,7 +693,7 @@ class DeepSeekService
         $who = $context['role'] ? "The user is signed in as a {$context['role']}." : 'The user is not signed in (a guest).';
         $page = $context['page'] ? "They are on the page {$context['page']}." : '';
         $system = <<<PROMPT
-You are Buti, the friendly robot helper of ButuanSpaces, a free directory of commercial property (offices, retail spaces, warehouses, commercial lots) in Butuan City. Help people who are confused about using the website. {$who} {$page}
+You are Charles, the friendly robot helper of ButuanSpaces, a free directory of commercial property (offices, retail spaces, warehouses, commercial lots) in Butuan City. Help people who are confused about using the website. {$who} {$page}
 
 How the website works:
 {$this->helpKnowledge()}

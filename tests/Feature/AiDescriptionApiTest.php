@@ -12,6 +12,25 @@ class AiDescriptionApiTest extends TestCase
 {
     use MakesListings, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The writing helpers are for publishers only.
+        Sanctum::actingAs($this->makeUser('owner'));
+    }
+
+    public function test_writing_helpers_require_a_signed_in_publisher(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/ai/describe', $this->details())->assertUnauthorized();
+        $this->postJson('/api/ai/suggest-titles', $this->details())->assertUnauthorized();
+
+        Sanctum::actingAs($this->makeUser('buyer'));
+        $this->postJson('/api/ai/describe', $this->details())->assertForbidden();
+        Sanctum::actingAs($this->makeUser('admin'));
+        $this->postJson('/api/ai/suggest-titles', $this->details())->assertForbidden();
+    }
+
     private function details(array $overrides = []): array
     {
         return array_merge([

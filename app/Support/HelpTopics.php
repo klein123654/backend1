@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * How-to answers for the ButuanSpaces help assistant ("Buti").
+ * How-to answers for the ButuanSpaces help assistant ("Charles").
  *
  * The same topics give the AI its knowledge of the site, answer questions
  * when the AI is unavailable, and supply the page links shown under a reply,

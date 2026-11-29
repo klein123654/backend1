@@ -35,6 +35,7 @@ class ReportController extends Controller
 
     public function store(Request $request, Property $property): JsonResponse
     {
+        abort_unless($property->isPubliclyVisible(), 404);
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],

@@ -9,6 +9,8 @@ class InquiryPolicy
 {
     /**
      * Determine whether the user may read and reply to the inquiry conversation.
+     * Only the two parties may: administrators moderate listings and accounts
+     * but never read private conversations.
      */
     public function view(User $user, Inquiry $inquiry): bool
     {
@@ -19,7 +21,6 @@ class InquiryPolicy
         $property = $inquiry->property;
 
         return match ($user->role) {
-            'admin' => true,
             'buyer' => (int) $inquiry->buyer_id === (int) $user->id,
             'owner' => (int) $property?->owner_id === (int) $user->id,
             'broker' => (int) $inquiry->assigned_broker_id === (int) $user->id
@@ -38,7 +39,6 @@ class InquiryPolicy
         }
 
         return match ($user->role) {
-            'admin' => true,
             'owner' => (int) $inquiry->property()->value('owner_id') === (int) $user->id,
             'broker' => (int) $inquiry->assigned_broker_id === (int) $user->id,
             default => false,
