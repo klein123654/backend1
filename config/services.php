@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Help assistant (Charles): visitors' daily message limit and the
+    // site-wide daily number of AI answers before written answers are used.
+    'assistant' => [
+        'guest_daily_limit' => (int) env('ASSISTANT_GUEST_DAILY_LIMIT', 20),
+        'daily_ai_answers' => (int) env('ASSISTANT_DAILY_AI_ANSWERS', 500),
+    ],
+
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'base_url' => env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com'),

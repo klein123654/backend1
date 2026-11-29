@@ -7,6 +7,8 @@ use App\Services\DeepSeekService;
 use App\Support\HelpTopics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * "Charles", the help robot: answers questions about using ButuanSpaces.
@@ -35,12 +37,26 @@ class AssistantController extends Controller
 
         $user = $request->user('sanctum');
         $role = $user && $user->account_status === 'active' ? $user->role : null;
+
+        // Visitors get a daily allowance; signed-in users are limited per minute and hour by the route.
+        if ($user === null) {
+            $guestKey = 'assistant-guest-day:'.$request->ip();
+            if (RateLimiter::tooManyAttempts($guestKey, (int) config('services.assistant.guest_daily_limit'))) {
+                return response()->json([
+                    'message' => "You've reached today's limit for visitors. Sign in or create a free account to keep chatting.",
+                    'type' => 'guest_limit',
+                ], 429);
+            }
+            RateLimiter::hit($guestKey, 86400);
+        }
         $page = isset($data['page']) && str_starts_with($data['page'], '/') ? $data['page'] : null;
 
         $topics = HelpTopics::match($last['content']);
         $links = $this->linksFor($topics, $role);
 
-        $result = $deepSeek->assistantReply($messages, ['role' => $role, 'page' => $page]);
+        $result = $this->withinDailyAiBudget()
+            ? $deepSeek->assistantReply($messages, ['role' => $role, 'page' => $page])
+            : ['success' => false, 'message' => 'Daily AI budget reached.'];
         if ($result['success']) {
             return response()->json(['reply' => $result['reply'], 'ai_written' => true, 'links' => $links]);
         }
@@ -51,6 +67,18 @@ class AssistantController extends Controller
             : $topics[0]['answer'];
 
         return response()->json(['reply' => $reply, 'ai_written' => false, 'links' => $links]);
+    }
+
+    /**
+     * Counts today's AI answers across the whole site. Past the daily budget,
+     * Charles answers from the written help topics so AI costs cannot run away.
+     */
+    private function withinDailyAiBudget(): bool
+    {
+        $key = 'assistant-ai-answers:'.now()->toDateString();
+        Cache::add($key, 0, now()->endOfDay());
+
+        return Cache::increment($key) <= (int) config('services.assistant.daily_ai_answers');
     }
 
     /**
