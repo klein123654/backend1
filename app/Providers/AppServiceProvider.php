@@ -34,6 +34,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($key);
         });
 
+        // The help robot is open to guests, so cap both bursts and long chats.
+        RateLimiter::for('assistant', function (Request $request): array {
+            $userId = $request->user('sanctum')?->getAuthIdentifier();
+            $key = $userId !== null ? 'user:'.$userId : 'ip:'.$request->ip();
+
+            return [Limit::perMinute(8)->by('assistant-m:'.$key), Limit::perHour(60)->by('assistant-h:'.$key)];
+        });
+
         ResetPassword::createUrlUsing(function (object $user, string $token): string {
             return rtrim((string) config('app.frontend_url'), '/')
                 .'/reset-password?token='.urlencode($token)
