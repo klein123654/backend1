@@ -6,10 +6,9 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     /**
-     * The Developer role was removed: property developers now publish as
-     * owners (with an optional registered business name). Existing developer
-     * accounts and pending developer applications become owner ones; their
-     * listings, inquiries and messages are untouched.
+     * The Developer role was removed. Any leftover developer accounts and
+     * pending developer applications become owner ones; their listings,
+     * inquiries and messages are untouched.
      */
     public function up(): void
     {
@@ -17,7 +16,7 @@ return new class extends Migration
 
         DB::table('publisher_applications')
             ->where('requested_role', 'developer')
-            ->update(['requested_role' => 'owner', 'ownership_type' => DB::raw("COALESCE(ownership_type, 'company')")]);
+            ->update(['requested_role' => 'owner', 'ownership_type' => DB::raw("COALESCE(ownership_type, 'individual')")]);
     }
 
     public function down(): void

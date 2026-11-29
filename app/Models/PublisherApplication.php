@@ -11,7 +11,7 @@ class PublisherApplication extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 'requested_role', 'ownership_type', 'business_name',
+        'user_id', 'requested_role', 'ownership_type',
         'license_number', 'prc_valid_until', 'dhsud_registration_number',
         'dhsud_valid_until', 'firm_name', 'firm_position', 'firm_address',
         'firm_registration_number', 'affiliations', 'status', 'reviewed_by',
