@@ -17,6 +17,8 @@ use App\Notifications\PublisherApplicationReviewed;
 use App\Services\AccountDeletion;
 use App\Services\PropertyImageStorage;
 use App\Services\SavedSearchAlerts;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -41,8 +43,9 @@ class AdminController extends Controller
 
     public function listings(Request $request): JsonResponse
     {
-        return response()->json(['data' => Property::with(['owner:id,name,email', 'broker:id,name,email', 'images'])
-            ->latest()->paginate(50)->items()]);
+        return $this->paged($request, Property::with(['owner:id,name,email', 'broker:id,name,email', 'images'])
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->latest()->orderByDesc('id'));
     }
 
     public function decideListing(Request $request, Property $property): JsonResponse
@@ -127,8 +130,8 @@ class AdminController extends Controller
 
     public function users(Request $request): JsonResponse
     {
-        return response()->json(['data' => User::query()->select('id', 'name', 'email', 'phone', 'role', 'account_status', 'created_at')
-            ->latest()->paginate(50)->items()]);
+        return $this->paged($request, User::query()->select('id', 'name', 'email', 'phone', 'role', 'account_status', 'created_at')
+            ->latest()->orderByDesc('id'));
     }
 
     public function updateUser(Request $request, User $user): JsonResponse
@@ -136,6 +139,10 @@ class AdminController extends Controller
         abort_if($user->role === 'admin', 403, 'Administrator accounts cannot be changed here.');
         $data = $request->validate(['account_status' => ['required', 'in:active,suspended']]);
         $user->update($data);
+        if ($data['account_status'] === 'suspended') {
+            // End every signed-in session so the suspension takes effect immediately.
+            $user->tokens()->delete();
+        }
 
         return response()->json(['data' => $user->only(['id', 'name', 'email', 'phone', 'role', 'account_status', 'created_at'])]);
     }
@@ -187,8 +194,9 @@ class AdminController extends Controller
 
     public function verifications(Request $request): JsonResponse
     {
-        return response()->json(['data' => BrokerVerification::with('broker:id,name,email,phone')
-            ->latest('updated_at')->paginate(50)->items()]);
+        return $this->paged($request, BrokerVerification::with('broker:id,name,email,phone')
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->latest('updated_at')->orderByDesc('id'));
     }
 
     /**
@@ -250,10 +258,9 @@ class AdminController extends Controller
 
     public function publisherApplications(Request $request): JsonResponse
     {
-        return response()->json([
-            'data' => PublisherApplication::with('applicant:id,name,email,phone,role')
-                ->latest()->paginate(50)->items(),
-        ]);
+        return $this->paged($request, PublisherApplication::with('applicant:id,name,email,phone,role')
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->latest()->orderByDesc('id'));
     }
 
     public function decidePublisherApplication(Request $request, PublisherApplication $application): JsonResponse
@@ -302,8 +309,9 @@ class AdminController extends Controller
 
     public function reports(Request $request): JsonResponse
     {
-        return response()->json(['data' => PropertyReport::with(['property:id,title', 'reporter:id,name,email'])
-            ->latest()->paginate(50)->items()]);
+        return $this->paged($request, PropertyReport::with(['property:id,title', 'reporter:id,name,email'])
+            ->orderByRaw("CASE WHEN status = 'open' THEN 0 WHEN status = 'in_progress' THEN 1 ELSE 2 END")
+            ->latest()->orderByDesc('id'));
     }
 
     public function updateReport(Request $request, PropertyReport $report): JsonResponse
@@ -316,5 +324,31 @@ class AdminController extends Controller
         $report->update([...$data, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
 
         return response()->json(['data' => $report->fresh()->load(['property:id,title', 'reporter:id,name,email'])]);
+    }
+
+    /**
+     * One page of an admin list, with items needing review first, plus the
+     * paging details the admin screens use to load the remaining pages.
+     *
+     * @param  Builder<Model>  $query
+     */
+    private function paged(Request $request, Builder $query): JsonResponse
+    {
+        $filters = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
+        $page = $query->paginate((int) ($filters['per_page'] ?? 50));
+
+        return response()->json([
+            'data' => $page->items(),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 }

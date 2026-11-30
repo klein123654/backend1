@@ -32,7 +32,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])
 Route::post('/auth/google', GoogleAuthController::class)
     ->middleware('throttle:10,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::patch('/user', [AuthController::class, 'updateProfile']);
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -69,19 +69,19 @@ Route::post('/assistant/chat', AssistantController::class)
 Route::post('/ai/search', AiSearchController::class)
     ->middleware('throttle:ai-search');
 Route::post('/ai/describe', AiDescriptionController::class)
-    ->middleware(['auth:sanctum', 'throttle:ai-search']);
+    ->middleware(['auth:sanctum', 'active', 'throttle:ai-search']);
 Route::post('/ai/suggest-titles', [AiDescriptionController::class, 'titles'])
-    ->middleware(['auth:sanctum', 'throttle:ai-search']);
+    ->middleware(['auth:sanctum', 'active', 'throttle:ai-search']);
 Route::get('/ai/market-insight', MarketInsightController::class)
     ->middleware('throttle:ai-search');
 Route::post('/properties/{property}/inquiries', [InquiryController::class, 'store'])
-    ->middleware(['auth:sanctum', 'throttle:10,1']);
+    ->middleware(['auth:sanctum', 'active', 'throttle:10,1']);
 Route::post('/properties/{property}/reports', [ReportController::class, 'store'])
     ->middleware('throttle:5,1');
 Route::post('/reports', [ReportController::class, 'global'])
     ->middleware('throttle:5,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/my/dashboard', [DashboardController::class, 'publisher']);
     Route::post('/my/dashboard/insight', [DashboardController::class, 'publisherInsight'])->middleware('throttle:ai-search');
     Route::get('/dashboard/market', [DashboardController::class, 'market']);
@@ -92,7 +92,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/my/properties/{property}/availability', [PropertyController::class, 'updateAvailability']);
 });
 
-Route::middleware(['auth:sanctum', 'can:access-admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'can:access-admin'])->prefix('admin')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard']);
     Route::get('/dashboard/overview', [DashboardController::class, 'admin']);
     Route::post('/dashboard/insight', [DashboardController::class, 'adminInsight'])->middleware('throttle:ai-search');
