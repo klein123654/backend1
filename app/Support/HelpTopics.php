@@ -49,7 +49,7 @@ class HelpTopics
                 'id' => 'inquire',
                 'title' => 'Contacting a publisher',
                 'keywords' => ['contact', 'inquire', 'inquiry', 'message', 'call', 'messenger', 'viber', 'email', 'reply', 'visit', 'viewing', 'tawag'],
-                'answer' => 'Open the property and press Send an inquiry, then write your message. You need a free account so the conversation stays in My Inquiries, where you can read replies and keep messaging. Some publishers also show a phone number, Messenger, Viber or email on the Listed by card.',
+                'answer' => 'Open the property and press Send an inquiry, then write your message. You need a free account so the conversation stays in My Inquiries, where you can read replies and keep messaging. Owners and brokers who inquire about another listing find the conversation under Inquiries I Sent in their workspace. Some publishers also show a phone number, Messenger, Viber or email on the Listed by card.',
                 'links' => [['label' => 'My inquiries', 'path' => '/buyer/inquiries']],
             ],
             [

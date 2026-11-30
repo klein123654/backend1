@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Inquiry;
 use App\Models\Property;
+use App\Notifications\InquiryReplyReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesListings;
 use Tests\TestCase;
 
@@ -68,5 +71,49 @@ class InquiryPrivacyTest extends TestCase
         $this->assertInstanceOf(Property::class, $draft);
 
         $this->postJson("/api/properties/{$draft->id}/reports", ['reason' => 'Already rented or sold'])->assertNotFound();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function publisherRoles(): array
+    {
+        return ['broker' => ['broker'], 'owner' => ['owner']];
+    }
+
+    #[DataProvider('publisherRoles')]
+    public function test_publishers_can_read_and_reply_to_inquiries_they_sent_about_other_listings(string $role): void
+    {
+        Notification::fake();
+        $listingOwner = $this->makeUser('owner');
+        $listing = $this->makeListing($listingOwner);
+        $sender = $this->makeUser($role);
+        $inquiry = Inquiry::create([
+            'property_id' => $listing->id, 'buyer_id' => $sender->id, 'name' => $sender->name,
+            'email' => $sender->email, 'message' => 'Is this available?', 'status' => 'new', 'ai_priority' => 'unscored',
+        ]);
+        $inquiry->messages()->create(['sender_id' => $sender->id, 'body' => 'Is this available?']);
+        $inquiry->messages()->create(['sender_id' => $listingOwner->id, 'body' => 'Yes, it is.']);
+
+        Sanctum::actingAs($sender);
+        $this->getJson('/api/my/inquiries/sent')->assertOk()->assertJsonPath('data.0.id', $inquiry->id);
+        $this->getJson("/api/inquiries/{$inquiry->id}/messages")->assertOk()->assertJsonCount(2, 'data');
+        $this->postJson("/api/inquiries/{$inquiry->id}/messages", ['body' => 'Great, can I visit Friday?'])->assertCreated();
+
+        // Sending an inquiry does not make them the publisher of that conversation.
+        $this->patchJson("/api/inquiries/{$inquiry->id}", ['status' => 'resolved'])->assertForbidden();
+        $this->postJson("/api/inquiries/{$inquiry->id}/suggest-reply")->assertForbidden();
+        $this->assertSame('new', $inquiry->fresh()->status);
+        Notification::assertSentTo($listingOwner, InquiryReplyReceived::class);
+    }
+
+    public function test_other_publishers_still_cannot_read_someone_elses_inquiry(): void
+    {
+        $inquiry = $this->inquiry();
+
+        foreach (['broker', 'owner'] as $role) {
+            Sanctum::actingAs($this->makeUser($role));
+            $this->getJson("/api/inquiries/{$inquiry->id}/messages")->assertForbidden();
+            $this->postJson("/api/inquiries/{$inquiry->id}/messages", ['body' => 'Hi'])->assertForbidden();
+        }
+        $this->assertSame(1, $inquiry->messages()->count());
     }
 }
