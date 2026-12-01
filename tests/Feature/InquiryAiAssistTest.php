@@ -122,4 +122,38 @@ class InquiryAiAssistTest extends TestCase
         $this->assertSame(MessageSafety::GENERIC_WARNING, $safety->check('Please transfer the advance rent to my BDO account number.'));
         $this->assertNull($safety->check('The space has two parking slots and a loading bay.'));
     }
+
+    public function test_a_plain_request_for_money_is_checked_and_flagged(): void
+    {
+        Notification::fake();
+        [$owner, $buyer, $inquiry] = $this->conversation();
+        $this->mock(DeepSeekService::class)->shouldReceive('assessPaymentRisk')->once()->with('can you give me money')
+            ->andReturn(['risky' => true, 'reason' => 'Asks you for money without any agreed deal.']);
+        Sanctum::actingAs($owner);
+
+        $this->postJson("/api/inquiries/{$inquiry->id}/messages", ['body' => 'can you give me money'])
+            ->assertCreated()->assertJsonPath('data.safety_warning', 'Asks you for money without any agreed deal.');
+    }
+
+    public function test_money_requests_in_english_filipino_and_cebuano_keep_a_warning_without_the_ai(): void
+    {
+        config(['services.deepseek.api_key' => null]);
+        $safety = app(MessageSafety::class);
+
+        foreach (['can you give me money', 'Please lend me some cash first', 'Pahiram naman ng pera, ibabalik ko', 'Hatagi ko og kwarta para ma-reserve'] as $message) {
+            $this->assertSame(MessageSafety::GENERIC_WARNING, $safety->check($message), $message);
+        }
+    }
+
+    public function test_quoted_prices_go_to_the_ai_but_are_not_flagged_on_their_own(): void
+    {
+        $this->mock(DeepSeekService::class)->shouldReceive('assessPaymentRisk')->once()->with('The rent is ₱25,000 per month.')
+            ->andReturn(['risky' => false, 'reason' => '']);
+        $this->assertNull(app(MessageSafety::class)->check('The rent is ₱25,000 per month.'));
+
+        $this->app->forgetInstance(MessageSafety::class);
+        $this->app->forgetInstance(DeepSeekService::class);
+        config(['services.deepseek.api_key' => null]);
+        $this->assertNull($this->app->make(MessageSafety::class, ['deepSeek' => new DeepSeekService])->check('The rent is ₱25,000 per month.'));
+    }
 }
