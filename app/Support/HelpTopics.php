@@ -63,7 +63,7 @@ class HelpTopics
                 'id' => 'safety',
                 'title' => 'Staying safe',
                 'keywords' => ['scam', 'safe', 'safety', 'deposit', 'pay', 'payment', 'gcash', 'reservation fee', 'money', 'suspicious', 'fraud', 'bayad'],
-                'answer' => 'ButuanSpaces never handles payments. Do not send a deposit or reservation fee before you have seen the property in person and checked the owner\'s documents or the broker\'s license. If a message asks for money early, the site shows a safety warning. If something looks wrong, use Report this listing on the property page.',
+                'answer' => 'ButuanSpaces never handles payments. Do not send a deposit or reservation fee before you have seen the property in person and checked the owner\'s documents or the broker\'s license. If a message asks you for money early, a yellow safety warning appears under it on your screen (the person who sent it does not see the warning). If something looks wrong, use Report this listing on the property page.',
                 'links' => [['label' => 'Report an issue', 'path' => '/report-issue']],
             ],
             [
