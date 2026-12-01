@@ -116,4 +116,26 @@ class InquiryPrivacyTest extends TestCase
         }
         $this->assertSame(1, $inquiry->messages()->count());
     }
+
+    public function test_sent_inquiries_show_who_the_inquirer_is_talking_to(): void
+    {
+        $owner = $this->makeUser('owner', ['name' => 'Olivia Owner']);
+        $broker = $this->makeUser('broker', ['name' => 'Bruno Broker']);
+        $ownerListing = $this->makeListing($owner);
+        $brokerListing = $this->makeListing($broker);
+        $buyer = $this->makeUser('buyer');
+        foreach ([$ownerListing, $brokerListing] as $listing) {
+            Inquiry::create([
+                'property_id' => $listing->id, 'buyer_id' => $buyer->id, 'name' => $buyer->name,
+                'email' => $buyer->email, 'message' => 'Is this available?', 'status' => 'new', 'ai_priority' => 'unscored',
+            ]);
+        }
+        Sanctum::actingAs($buyer);
+
+        $rows = collect($this->getJson('/api/my/inquiries/sent')->assertOk()->json('data'))->keyBy('property_id');
+        $this->assertSame('Olivia Owner', $rows[$ownerListing->id]['property']['owner']['name']);
+        $this->assertNull($rows[$ownerListing->id]['property']['broker']);
+        $this->assertSame('Bruno Broker', $rows[$brokerListing->id]['property']['broker']['name']);
+        $this->assertArrayNotHasKey('email', $rows[$brokerListing->id]['property']['broker']);
+    }
 }
