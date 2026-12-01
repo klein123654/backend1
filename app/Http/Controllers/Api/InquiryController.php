@@ -120,7 +120,8 @@ class InquiryController extends Controller
 
         return response()->json([
             'data' => $user->buyerInquiries()
-                ->with('property:id,title,owner_id,broker_id')
+                // The inquirer sees who they are talking to: the broker for broker listings, otherwise the owner.
+                ->with(['property:id,title,owner_id,broker_id', 'property.owner:id,name', 'property.broker:id,name'])
                 ->orderByRaw('COALESCE(last_message_at, created_at) DESC')
                 ->orderByDesc('id')
                 ->paginate(50)
